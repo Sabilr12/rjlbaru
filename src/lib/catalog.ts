@@ -131,12 +131,16 @@ export async function getPublishedProducts(options: {
 
   if (options.search && options.search.trim().length > 0) {
     const q = options.search.trim();
+    const isPostgres = (process.env.DATABASE_URL || "").startsWith("postgres");
+    const filter = isPostgres
+      ? { contains: q, mode: "insensitive" }
+      : { contains: q };
     where.OR = [
-      { nameId: { contains: q, mode: "insensitive" } },
-      { nameEn: { contains: q, mode: "insensitive" } },
-      { fabric: { contains: q, mode: "insensitive" } },
-      { shortDescId: { contains: q, mode: "insensitive" } },
-      { shortDescEn: { contains: q, mode: "insensitive" } },
+      { nameId: filter },
+      { nameEn: filter },
+      { fabric: filter },
+      { shortDescId: filter },
+      { shortDescEn: filter },
     ];
   }
 

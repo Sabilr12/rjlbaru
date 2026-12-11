@@ -55,8 +55,11 @@ export async function POST(request: Request) {
         nameEn,
         descriptionEn,
       },
+      include: { _count: { select: { products: true } } },
     });
 
+    revalidatePath("/admin/categories");
+    revalidatePath("/admin/products/new");
     revalidatePath("/id");
     revalidatePath("/en");
     revalidatePath("/id/produk");

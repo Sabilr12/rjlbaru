@@ -1,4 +1,5 @@
 import React from "react";
+import { unstable_noStore as noStore } from "next/cache";
 import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -8,6 +9,7 @@ import AdminCategoriesManager from "@/components/admin/AdminCategoriesManager";
 export const dynamic = "force-dynamic";
 
 export default async function AdminCategoriesPage() {
+  noStore();
   const session = await getAdminSession();
   if (!session) redirect("/admin/login");
 

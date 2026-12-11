@@ -32,6 +32,7 @@ export async function PATCH(
       },
     });
 
+    revalidatePath("/admin/categories");
     revalidatePath("/id");
     revalidatePath("/en");
     revalidatePath("/id/produk");
@@ -62,6 +63,7 @@ export async function DELETE(
       );
     }
     await prisma.category.delete({ where: { id } });
+    revalidatePath("/admin/categories");
     revalidatePath("/id");
     revalidatePath("/en");
     return NextResponse.json({ ok: true });

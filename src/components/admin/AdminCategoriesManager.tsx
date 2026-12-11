@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, EyeOff, Plus, Trash2 } from "lucide-react";
 
@@ -14,35 +14,78 @@ interface CategoryRow {
   _count: { products: number };
 }
 
+function toSlug(val: string): string {
+  return val
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-");
+}
+
 export default function AdminCategoriesManager({
   categories,
 }: {
   categories: CategoryRow[];
 }) {
   const router = useRouter();
+  const [items, setItems] = useState<CategoryRow[]>(categories);
   const [slug, setSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
   const [nameId, setNameId] = useState("");
   const [sortOrder, setSortOrder] = useState(categories.length + 1);
   const [showOnHome, setShowOnHome] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setItems(categories);
+    setSortOrder(categories.length + 1);
+  }, [categories]);
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     setError(null);
+    setNotice(null);
     try {
+      const cleanSlug = (slug || toSlug(nameId)).trim();
       const res = await fetch("/api/admin/categories", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug, nameId, nameEn: "", sortOrder, showOnHome }),
+        body: JSON.stringify({
+          slug: cleanSlug,
+          nameId,
+          nameEn: "",
+          sortOrder,
+          showOnHome,
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Gagal menambah kategori.");
+
+      const created: CategoryRow = {
+        id: data.category.id,
+        slug: data.category.slug,
+        nameId: data.category.nameId,
+        nameEn: data.category.nameEn ?? "",
+        sortOrder: Number(data.category.sortOrder ?? sortOrder),
+        showOnHome: Boolean(data.category.showOnHome),
+        _count: data.category._count ?? { products: 0 },
+      };
+
+      const nextItems = [...items, created].sort(
+        (a, b) => a.sortOrder - b.sortOrder || a.nameId.localeCompare(b.nameId)
+      );
+      setItems(nextItems);
       setSlug("");
+      setSlugTouched(false);
       setNameId("");
       setShowOnHome(false);
+      setSortOrder(nextItems.length + 1);
+      setNotice(`Kategori "${created.nameId}" berhasil ditambahkan.`);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error");
@@ -54,6 +97,7 @@ export default function AdminCategoriesManager({
   const handleToggleHome = async (cat: CategoryRow) => {
     setTogglingId(cat.id);
     setError(null);
+    setNotice(null);
     try {
       const res = await fetch(`/api/admin/categories/${cat.id}`, {
         method: "PATCH",
@@ -62,6 +106,13 @@ export default function AdminCategoriesManager({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Gagal mengubah status beranda.");
+      setItems((prev) =>
+        prev.map((row) =>
+          row.id === cat.id
+            ? { ...row, showOnHome: Boolean(data.category?.showOnHome ?? !cat.showOnHome) }
+            : row
+        )
+      );
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error");
@@ -73,12 +124,17 @@ export default function AdminCategoriesManager({
   const handleDelete = async (id: string, name: string) => {
     if (!confirm(`Hapus kategori "${name}"?`)) return;
     setError(null);
+    setNotice(null);
     const res = await fetch(`/api/admin/categories/${id}`, { method: "DELETE" });
     const data = await res.json();
     if (!res.ok) {
       setError(data.error || "Gagal menghapus kategori.");
       return;
     }
+    const nextItems = items.filter((row) => row.id !== id);
+    setItems(nextItems);
+    setSortOrder(nextItems.length + 1);
+    setNotice(`Kategori "${name}" berhasil dihapus.`);
     router.refresh();
   };
 
@@ -87,6 +143,11 @@ export default function AdminCategoriesManager({
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
           {error}
+        </div>
+      )}
+      {notice && (
+        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+          {notice}
         </div>
       )}
 
@@ -104,14 +165,8 @@ export default function AdminCategoriesManager({
               onChange={(e) => {
                 const val = e.target.value;
                 setNameId(val);
-                if (!slug) {
-                  setSlug(
-                    val
-                      .toLowerCase()
-                      .trim()
-                      .replace(/[^a-z0-9\s-]/g, "")
-                      .replace(/\s+/g, "-")
-                  );
+                if (!slugTouched) {
+                  setSlug(toSlug(val));
                 }
               }}
               placeholder="Sepatu Safety"
@@ -124,9 +179,11 @@ export default function AdminCategoriesManager({
               type="text"
               required
               value={slug}
-              onChange={(e) =>
-                setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))
-              }
+              onChange={(e) => {
+                const cleaned = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-");
+                setSlugTouched(cleaned.length > 0);
+                setSlug(cleaned);
+              }}
               placeholder="sepatu-safety"
               className="w-full px-3 py-2 rounded-md border border-[#CBD5E1] text-sm font-[family-name:var(--font-mono)]"
             />
@@ -143,9 +200,9 @@ export default function AdminCategoriesManager({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-md bg-[#DC2626] hover:bg-[#B91C1C] text-white text-sm font-semibold cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-md bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-sm font-semibold cursor-pointer"
           >
-            <Plus className="w-4 h-4" /> Tambah
+            <Plus className="w-4 h-4" /> {saving ? "Menyimpan..." : "Tambah"}
           </button>
         </div>
 
@@ -173,7 +230,7 @@ export default function AdminCategoriesManager({
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E2E4E8]">
-            {categories.map((c) => (
+            {items.map((c) => (
               <tr key={c.id}>
                 <td className="px-4 py-3 font-[family-name:var(--font-mono)]">
                   {c.sortOrder}
