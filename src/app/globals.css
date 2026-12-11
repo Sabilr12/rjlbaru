@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+:root {
+  --surface-canvas: #fef2f2;
+  --surface-card: #ffffff;
+  --surface-dark: #7f1d1d;
+  --surface-steel: #991b1b;
+  --accent-safety: #dc2626;
+  --accent-safety-hover: #b91c1c;
+  --accent-hivis: #eab308;
+  --border-subtle: #e2e4e8;
+  --text-primary: #11161c;
+  --text-muted: #52606d;
+}
+
+@layer base {
+  html,
+  body {
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--surface-canvas);
+    background-image: linear-gradient(
+      180deg,
+      #fff5f5 0%,
+      #fee2e2 35%,
+      #fecaca 70%,
+      #fca5a5 100%
+    );
+    background-repeat: no-repeat;
+    background-size: 100% 100%;
+    color: var(--text-primary);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+/* Subtle industrial drafting grid without generic AI glow/gradients */
+.bg-industrial-grid {
+  background-image: linear-gradient(
+      to right,
+      rgba(17, 22, 28, 0.045) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      rgba(17, 22, 28, 0.045) 1px,
+      transparent 1px
+    );
+  background-size: 32px 32px;
+}
+
+/* Gradasi merah utama (header strip, footer, tombol aktif, panel gelap) */
+.bg-red-grad {
+  background-image: linear-gradient(
+    135deg,
+    #450a0a 0%,
+    #7f1d1d 35%,
+    #b91c1c 75%,
+    #dc2626 100%
+  );
+}
+
+/* Gradasi merah + garis grid halus */
+.bg-dark-grid {
+  background-image: linear-gradient(
+      to right,
+      rgba(255, 255, 255, 0.06) 1px,
+      transparent 1px
+    ),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(135deg, #450a0a 0%, #7f1d1d 35%, #b91c1c 75%, #dc2626 100%);
+  background-size: 32px 32px, 32px 32px, 100% 100%;
+}
+
+@keyframes pageEnter {
+  0% {
+    opacity: 0.78;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes routePending {
+  0% {
+    transform: scaleX(0.08);
+    transform-origin: left;
+  }
+  50% {
+    transform: scaleX(0.65);
+    transform-origin: left;
+  }
+  100% {
+    transform: scaleX(0.92);
+    transform-origin: left;
+  }
+}
+
+.animate-page-enter {
+  animation: pageEnter 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.animate-route-pending {
+  animation: routePending 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-enter,
+  .animate-route-pending {
+    animation: none;
+  }
+}

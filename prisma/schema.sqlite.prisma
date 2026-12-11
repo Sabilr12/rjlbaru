@@ -1,0 +1,115 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id            String    @id @default(cuid())
+  slug          String    @unique
+  nameId        String
+  nameEn        String
+  descriptionId String?
+  descriptionEn String?
+  sortOrder     Int       @default(0)
+  showOnHome    Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  products      Product[]
+}
+
+model Product {
+  id              String         @id @default(cuid())
+  slug            String         @unique
+  categoryId      String
+  category        Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  nameId          String
+  nameEn          String
+  shortDescId     String
+  shortDescEn     String
+  descriptionId   String
+  descriptionEn   String
+  fabric          String
+  gsm             String
+  standardCode    String         @default("")
+  colorsJson      String         @default("[]")
+  sizesJson       String         @default("[]")
+  featuresIdJson  String         @default("[]")
+  featuresEnJson  String         @default("[]")
+  moq             String
+  leadTimeId      String
+  leadTimeEn      String
+  customOptionsId String
+  customOptionsEn String
+  priceIdr        Int?
+  discountPercent Int            @default(0)
+  promoLabel      String         @default("")
+  videoUrl        String         @default("")
+  show3D          Boolean        @default(true)
+  default3DColor  String         @default("#E85D04")
+  status          String         @default("draft")
+  featured        Boolean        @default(false)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  images          ProductImage[]
+
+  @@index([categoryId])
+  @@index([status])
+  @@index([featured])
+}
+
+model ProductImage {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  altId     String   @default("")
+  altEn     String   @default("")
+  sortOrder Int      @default(0)
+  isPrimary Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([productId])
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         String   @default("owner")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Client {
+  id          String   @id @default(cuid())
+  name        String
+  sector      String   @default("")
+  city        String   @default("")
+  contactName String   @default("")
+  phone       String   @default("")
+  email       String   @default("")
+  notes       String   @default("")
+  logoUrl     String   @default("")
+  showPublic  Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([showPublic])
+}
+
+model HeroSlide {
+  id        String   @id @default(cuid())
+  imageUrl  String
+  alt       String   @default("")
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([sortOrder])
+}

@@ -1,0 +1,72 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: rjl_db
+      POSTGRES_USER: rjl_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in Coolify/env}
+    volumes:
+      - rjl_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rjl_user -d rjl_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - rjl_internal
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - rjl_redisdata:/data
+    networks:
+      - rjl_internal
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        DB_PROVIDER: postgresql
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://rjl_user:${POSTGRES_PASSWORD}@postgres:5432/rjl_db?schema=public
+      AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET in Coolify/env}
+      UPLOAD_DIR: /app/uploads
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://rjlkonveksi.co.id}
+      NEXT_PUBLIC_WHATSAPP_NUMBER: ${NEXT_PUBLIC_WHATSAPP_NUMBER:-6281276543210}
+      NEXT_PUBLIC_SOCIAL_INSTAGRAM: ${NEXT_PUBLIC_SOCIAL_INSTAGRAM:-}
+      NEXT_PUBLIC_SOCIAL_LINKEDIN: ${NEXT_PUBLIC_SOCIAL_LINKEDIN:-}
+      NEXT_PUBLIC_SOCIAL_TIKTOK: ${NEXT_PUBLIC_SOCIAL_TIKTOK:-}
+      NEXT_PUBLIC_SOCIAL_FACEBOOK: ${NEXT_PUBLIC_SOCIAL_FACEBOOK:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RFQ_FROM_EMAIL: ${RFQ_FROM_EMAIL:-}
+      RFQ_TO_EMAIL: ${RFQ_TO_EMAIL:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
+    volumes:
+      - rjl_uploads:/app/uploads
+    networks:
+      - rjl_internal
+
+volumes:
+  rjl_pgdata:
+  rjl_redisdata:
+  rjl_uploads:
+
+networks:
+  rjl_internal:
+    driver: bridge
