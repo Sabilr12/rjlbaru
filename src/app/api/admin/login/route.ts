@@ -25,6 +25,21 @@ export async function POST(request: Request) {
       );
     }
 
+    const adminCount = await prisma.adminUser.count();
+    if (adminCount === 0) {
+      const seedEmail = (process.env.SEED_ADMIN_EMAIL || "admin@rjlkonveksi.co.id").toLowerCase();
+      const seedPassword = process.env.SEED_ADMIN_PASSWORD || "RjlAdmin2026!";
+      const passwordHash = await bcrypt.hash(seedPassword, 12);
+      await prisma.adminUser.create({
+        data: {
+          email: seedEmail,
+          name: "Admin RJL",
+          passwordHash,
+          role: "owner",
+        },
+      });
+    }
+
     const user = await prisma.adminUser.findUnique({
       where: { email: parsed.data.email.toLowerCase() },
     });
